@@ -1,0 +1,48 @@
+name: Update profile stats
+
+on:
+  schedule:
+    - cron: "0 20 * * *"
+  push:
+    branches: [main]
+    paths: [.github/workflows/profile-stats.yml]
+  workflow_dispatch:
+
+concurrency:
+  group: profile-stats
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Generate streak stats
+        uses: pd-phuc/github-readme-streak-stats@125aaaf200620410446ebfa51897fca3607e04fd # v1.8.2
+        with:
+          options: user=${{ github.repository_owner }}&hide_border=true&background=28231F&ring=E26D38&fire=F4A918&currStreakLabel=3D997A&sideLabels=E26D38&currStreakNum=F2DFC1&sideNums=F2DFC1&dates=E6CEAA
+          path: profile/streak.svg
+          token: ${{ secrets.SUMMARY_GITHUB_TOKEN }}
+
+      - name: Generate profile summary cards
+        uses: pd-phuc/github-profile-summary-cards@7022eb6bd48de38b092f54110a8ff8185f2ac4a1 # v0.13.0
+        env:
+          GITHUB_TOKEN: ${{ secrets.SUMMARY_GITHUB_TOKEN }}
+        with:
+          USERNAME: ${{ github.repository_owner }}
+          TIME_ZONE: Asia/Ho_Chi_Minh
+          EXCLUDE: TeX,Blade
+          THEME: gruvbox
+          AUTO_PUSH: false
+
+      - name: Commit generated cards
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add profile profile-summary-card-output
+          git commit -m "chore: update profile stats" || exit 0
+          git push
